@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title> Green api тестовое задание</title>
+        <style>
+            /*Стили для страницы*/
+            body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        /*Разделение на две части: левая для ввода данных, правая для ответов*/
+        .container {
+            display: flex;
+            max-width: 1000px;
+            gap: 40px; /* Расстояние между левой и правой панелью */
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+        }
+        /*Для ввода данных*/
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px; /* Отступы между блоками действий */
+        }
+        /*Ответы*/
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        /*Группировка инпутов*/
+         .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .action-block {
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 6px;
+            background: #fafafa;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        input, textarea {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        /* Стили для текстовых подписей */
+        label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        textarea#responseField {
+            flex-grow: 1;
+            min-height: 480px;
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f4f4f4;
+            color: #222;
+            resize: vertical;
+        }
+        </style>
+    </head>
+    <body>
+        <h2>Тестовое задание Green api</h2>
+        <div class="container">
+            <div class="left-panel">
+                <div class="input-group">
+                    <input type="text" id="idInstance" placeholder="idInstance">
+                    <input type="text" id="apiTokenInstance" placeholder="apiTokenInstance">
+                </div>
+                <div class="action-block">
+                    <button onclick="getSettings()">getSettings</button>
+                    <button onclick="getStateInstance()">getStateInstance</button>
+                </div>
+                <div class="action-block">
+                    <input type="text" id="msgChatId" placeholder="Ввведите номер телефона">
+                    <textarea id="msgText" placeholder="Введите сообщение" rows="3"></textarea>
+                    <button onclick="sendMessage()">sendMessage</button>
+                </div>
+                <div class="action-block">
+                    <input type="text" id="fileChatId" placeholder="Номер телефона">
+                    <input type="text" id="fileUrl" placeholder="Ссылка на файл (https://example.com/image.jpg)">
+                    <button onclick="sendFileByUrl()">sendFileByUrl</button>
+                </div>
+            </div>
+            <div class="right-panel">
+                <label for="responseField">Ответ:</label>
+                <textarea id="responseField" readonly placeholder="Результаты выполнения запросов"></textarea>
+            </div>
+        </div>
+        <script>
+            // Вспомогательная функция, собирающая адрес для запроса
+            function getBaseUrl() {
+                const idInstance = document.getElementById('idInstance').value.trim();
+                const apiTokenInstance = document.getElementById('apiTokenInstance').value.trim();
+                
+                if (!idInstance || !apiTokenInstance) {
+                    alert('Пожалуйста, заполните поля idInstance и apiTokenInstance.');
+                    throw new Error('Данные авторизации отсутствуют');
+                }
+                // Используем правильные косые кавычки ` ` для сборки строки
+                return `https://1103.api.green-api.com/waInstance${idInstance}`;
+            }
+
+            // Функция для вывода JSON в правое текстовое поле
+            function displayResponse(data) {
+                document.getElementById('responseField').value = JSON.stringify(data, null, 4);
+            }
+
+            // Метод getSettings
+            async function getSettings() {
+                try {
+                    const apiTokenInstance = document.getElementById('apiTokenInstance').value.trim();
+                    const response = await fetch(`${getBaseUrl()}/getSettings/${apiTokenInstance}`);
+                    const data = await response.json();
+                    displayResponse(data);
+                } catch (error) {
+                    displayResponse({ "Ошибка": error.message });
+                }
+            }
+
+            // Метод getStateInstance
+            async function getStateInstance() {
+                try {
+                    const apiTokenInstance = document.getElementById('apiTokenInstance').value.trim();
+                    const response = await fetch(`${getBaseUrl()}/getStateInstance/${apiTokenInstance}`);
+                    const data = await response.json();
+                    displayResponse(data);
+                } catch (error) {
+                    displayResponse({ "Ошибка": error.message });
+                }
+            }
+
+            // Метод sendMessage
+            async function sendMessage() {
+                try {
+                    const apiTokenInstance = document.getElementById('apiTokenInstance').value.trim();
+                    let chatId = document.getElementById('msgChatId').value.trim();
+                    const message = document.getElementById('msgText').value;
+
+                    if (chatId && !chatId.includes('@')) {
+                        chatId = `${chatId}@c.us`; // Форматируем номер для WhatsApp
+                    }
+
+                    const response = await fetch(`${getBaseUrl()}/sendMessage/${apiTokenInstance}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ chatId, message })
+                    });
+                    const data = await response.json();
+                    displayResponse(data);
+                } catch (error) {
+                    displayResponse({ "Ошибка": error.message });
+                }
+            }
+
+            // Метод sendFileByUrl
+            async function sendFileByUrl() {
+                try {
+                    const apiTokenInstance = document.getElementById('apiTokenInstance').value.trim();
+                    let chatId = document.getElementById('fileChatId').value.trim();
+                    const urlFile = document.getElementById('fileUrl').value.trim();
+                    
+                    if (!urlFile) {
+                        alert('Пожалуйста, укажите ссылку на файл.');
+                        return;
+                    }
+
+                    // Вырезаем имя файла из конца ссылки (всё, что идет после последнего знака "/")
+                    const fileName = urlFile.substring(urlFile.lastIndexOf('/') + 1) || "file.png";
+
+                    if (chatId && !chatId.includes('@')) {
+                        chatId = `${chatId}@c.us`;
+                    }
+
+                    const response = await fetch(`${getBaseUrl()}/sendFileByUrl/${apiTokenInstance}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ chatId, urlFile, fileName })
+                    });
+                    const data = await response.json();
+                    displayResponse(data);
+                } catch (error) {
+                    displayResponse({ "Ошибка": error.message });
+                }
+            }
+        </script>
+    </body>
+</html>
